@@ -88,11 +88,12 @@ impl fmt::Display for Subject {
 mod tests {
     use super::*;
     use context::Verified;
-    use xcore::{Established, mechanism};
+    use xcore::Established;
+    use xcore::mechanism::stand_in;
 
     fn certificate() -> AuthenticatedIdentity {
         AuthenticatedIdentity::new(
-            mechanism::mutual_tls(),
+            stand_in::mutual_tls(),
             "CN=party-x.example",
             Established::Passed,
             Verified::Proven,

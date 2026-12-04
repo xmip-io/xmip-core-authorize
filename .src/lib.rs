@@ -337,8 +337,9 @@ mod tests {
     use super::*;
     use context::{Alignment, AuthenticatedIdentity, Verified};
     use std::assert_matches;
+    use xcore::Established;
     use xcore::PartyId;
-    use xcore::{Established, mechanism};
+    use xcore::mechanism::stand_in;
 
     struct Policy {
         name: &'static str,
@@ -386,7 +387,7 @@ mod tests {
 
     fn tls(party: Option<PartyId>) -> AuthenticatedIdentity {
         let identity = AuthenticatedIdentity::new(
-            mechanism::mutual_tls(),
+            stand_in::mutual_tls(),
             "CN=party-x.example",
             Established::Passed,
             Verified::Proven,
@@ -400,7 +401,7 @@ mod tests {
 
     fn isa06(party: Option<PartyId>) -> AuthenticatedIdentity {
         let identity = AuthenticatedIdentity::new(
-            mechanism::edi_x12_interchange(),
+            stand_in::edi_x12_interchange(),
             "ISA06=PARTYX",
             Established::Detected,
             Verified::Claimed,
@@ -478,7 +479,7 @@ mod tests {
         let refused = IdentityFacts::evaluate(
             Alignment::None,
             AuthenticatedIdentity::new(
-                mechanism::mutual_tls(),
+                stand_in::mutual_tls(),
                 "CN=party-x.example",
                 Established::Passed,
                 Verified::Refused,

@@ -14,4 +14,8 @@ path = ".src/lib.rs"
 xcore = { workspace = true }
 context = { workspace = true }
 
+[dev-dependencies]
+# The mechanisms a test stands in with, which no module declares.
+xcore = { workspace = true, features = ["test-support"] }
+
 [lints]
