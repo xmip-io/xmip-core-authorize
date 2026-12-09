@@ -124,16 +124,19 @@ mod tests {
     #[test]
     fn a_plane_admits_by_the_named_rule_else_the_actions_and_nothing_else() {
         assert!(admit(Some("CN=n"), 0, ("read", "read_message"), RULES).is_ok());
-        let secret = admit(Some("CN=p"), 0, ("read", "read_secret"), RULES).unwrap_err();
+        let secret = admit(Some("CN=p"), 0, ("read", "read_secret"), RULES)
+            .expect_err("a standing below the rule's should be refused");
         assert!(
             secret.starts_with("REFUSED. CN=p may not read read_secret"),
             "{secret}"
         );
         assert!(admit(Some("CN=n"), 1, ("read", "read_secret"), RULES).is_ok());
         assert!(admit(Some("CN=n"), 0, ("write", "write_secret"), RULES).is_err());
-        let unknown = admit(Some("CN=n"), 9, ("act", "anything"), RULES).unwrap_err();
+        let unknown = admit(Some("CN=n"), 9, ("act", "anything"), RULES)
+            .expect_err("an operation no rule names should be refused");
         assert!(unknown.contains("is no act this plane takes"), "{unknown}");
-        let nobody = admit(None, 9, ("read", "read_message"), RULES).unwrap_err();
+        let nobody = admit(None, 9, ("read", "read_message"), RULES)
+            .expect_err("a caller nothing proved should be refused");
         assert!(
             nobody.starts_with("REFUSED. Nothing proved who asks"),
             "{nobody}"

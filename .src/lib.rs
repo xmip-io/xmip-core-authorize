@@ -39,13 +39,21 @@ pub enum Action {
     Send,
 }
 
-impl fmt::Display for Action {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(match self {
+impl Action {
+    /// The point's word, as a policy names it: `receive`, `process`, `send`.
+    #[must_use]
+    pub const fn word(self) -> &'static str {
+        match self {
             Self::Receive => "receive",
             Self::Process => "process",
             Self::Send => "send",
-        })
+        }
+    }
+}
+
+impl fmt::Display for Action {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.word())
     }
 }
 
@@ -212,8 +220,7 @@ pub fn authorize(
         return Decision::denied(
             "alignment",
             "the transport identity and the message identity resolved to different Parties, \
-                 and this location rejects misalignment"
-                .to_string(),
+             and this location rejects misalignment",
         );
     }
 
@@ -282,6 +289,7 @@ pub fn authorize(
 /// opinion, so freshness alone, or beside policies that all abstain, never
 /// opens the gate. An identity authenticated after the attempt it is asked
 /// about is refused: one of the two times is wrong, and neither is trusted.
+#[derive(Clone, Copy, Debug)]
 pub struct Freshness {
     /// How old an authentication may be, in nanoseconds.
     pub within: i128,
@@ -298,7 +306,7 @@ impl Freshness {
 }
 
 impl Authorizer for Freshness {
-    fn name(&self) -> &str {
+    fn name(&self) -> &'static str {
         "freshness"
     }
 
@@ -758,16 +766,10 @@ mod tests {
         // Authentication happened once. Authorization happens three times, and
         // allowing a Party to post here says nothing about whether its work may
         // run in a Process or whether Xmip may present an identity to a target.
-        let receive_only = Policy {
-            name: "inbound-only",
-            layer: Layer::Transport,
-            answer: None,
-        };
-
         struct ByAction;
 
         impl Authorizer for ByAction {
-            fn name(&self) -> &str {
+            fn name(&self) -> &'static str {
                 "by-action"
             }
 
@@ -785,6 +787,11 @@ mod tests {
             }
         }
 
+        let receive_only = Policy {
+            name: "inbound-only",
+            layer: Layer::Transport,
+            answer: None,
+        };
         let by_action = ByAction;
         let policies: [&dyn Authorizer; 2] = [&receive_only, &by_action];
         let facts = transport_only();
