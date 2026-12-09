@@ -23,8 +23,8 @@ pub fn matches(pattern: &str, name: &str) -> bool {
         if last {
             return rest.ends_with(piece);
         }
-        match rest.find(piece) {
-            Some(at) => rest = &rest[at + piece.len()..],
+        match rest.split_once(piece) {
+            Some((_, after)) => rest = after,
             None => return false,
         }
     }

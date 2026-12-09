@@ -21,6 +21,8 @@
 pub mod pattern;
 /// Who may ask a plane Xmip serves to its own parts what, decided once.
 pub mod plane;
+/// The identity as a policy engine reads it, said once for every engine.
+pub mod record;
 /// Who a policy's rule is about, named once for every technology.
 pub mod subject;
 
@@ -40,6 +42,9 @@ pub enum Action {
 }
 
 impl Action {
+    /// The three points, in the order an attempt meets them.
+    pub const ALL: [Self; 3] = [Self::Receive, Self::Process, Self::Send];
+
     /// The point's word, as a policy names it: `receive`, `process`, `send`.
     #[must_use]
     pub const fn word(self) -> &'static str {
@@ -48,6 +53,12 @@ impl Action {
             Self::Process => "process",
             Self::Send => "send",
         }
+    }
+
+    /// The point a policy names by `word`, or `None` where it names none.
+    #[must_use]
+    pub fn worded(word: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|action| action.word() == word)
     }
 }
 
@@ -109,6 +120,16 @@ impl Attempt {
     pub fn on_path(mut self, path: impl Into<String>) -> Self {
         self.path = Some(path.into());
         self
+    }
+
+    /// When the work is attempted, in whole unix seconds: what a policy
+    /// engine's document says. `None` where the time is zero, which says no
+    /// time, or does not fit 64 bits.
+    #[must_use]
+    pub fn unix_seconds(&self) -> Option<i64> {
+        i64::try_from(self.at / NANOS_A_SECOND)
+            .ok()
+            .filter(|seconds| *seconds != 0)
     }
 }
 
