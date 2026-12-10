@@ -21,6 +21,8 @@
 pub mod pattern;
 /// Who may ask a plane Xmip serves to its own parts what, decided once.
 pub mod plane;
+/// The identity as a policy engine reads it, said once for every engine.
+pub mod record;
 /// Who a policy's rule is about, named once for every technology.
 pub mod subject;
 
@@ -39,13 +41,30 @@ pub enum Action {
     Send,
 }
 
-impl fmt::Display for Action {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(match self {
+impl Action {
+    /// The three points, in the order an attempt meets them.
+    pub const ALL: [Self; 3] = [Self::Receive, Self::Process, Self::Send];
+
+    /// The point's word, as a policy names it: `receive`, `process`, `send`.
+    #[must_use]
+    pub const fn word(self) -> &'static str {
+        match self {
             Self::Receive => "receive",
             Self::Process => "process",
             Self::Send => "send",
-        })
+        }
+    }
+
+    /// The point a policy names by `word`, or `None` where it names none.
+    #[must_use]
+    pub fn worded(word: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|action| action.word() == word)
+    }
+}
+
+impl fmt::Display for Action {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.word())
     }
 }
 
@@ -101,6 +120,16 @@ impl Attempt {
     pub fn on_path(mut self, path: impl Into<String>) -> Self {
         self.path = Some(path.into());
         self
+    }
+
+    /// When the work is attempted, in whole unix seconds: what a policy
+    /// engine's document says. `None` where the time is zero, which says no
+    /// time, or does not fit 64 bits.
+    #[must_use]
+    pub fn unix_seconds(&self) -> Option<i64> {
+        i64::try_from(self.at / NANOS_A_SECOND)
+            .ok()
+            .filter(|seconds| *seconds != 0)
     }
 }
 
@@ -212,8 +241,7 @@ pub fn authorize(
         return Decision::denied(
             "alignment",
             "the transport identity and the message identity resolved to different Parties, \
-                 and this location rejects misalignment"
-                .to_string(),
+             and this location rejects misalignment",
         );
     }
 
@@ -282,6 +310,7 @@ pub fn authorize(
 /// opinion, so freshness alone, or beside policies that all abstain, never
 /// opens the gate. An identity authenticated after the attempt it is asked
 /// about is refused: one of the two times is wrong, and neither is trusted.
+#[derive(Clone, Copy, Debug)]
 pub struct Freshness {
     /// How old an authentication may be, in nanoseconds.
     pub within: i128,
@@ -298,7 +327,7 @@ impl Freshness {
 }
 
 impl Authorizer for Freshness {
-    fn name(&self) -> &str {
+    fn name(&self) -> &'static str {
         "freshness"
     }
 
@@ -758,16 +787,10 @@ mod tests {
         // Authentication happened once. Authorization happens three times, and
         // allowing a Party to post here says nothing about whether its work may
         // run in a Process or whether Xmip may present an identity to a target.
-        let receive_only = Policy {
-            name: "inbound-only",
-            layer: Layer::Transport,
-            answer: None,
-        };
-
         struct ByAction;
 
         impl Authorizer for ByAction {
-            fn name(&self) -> &str {
+            fn name(&self) -> &'static str {
                 "by-action"
             }
 
@@ -785,6 +808,11 @@ mod tests {
             }
         }
 
+        let receive_only = Policy {
+            name: "inbound-only",
+            layer: Layer::Transport,
+            answer: None,
+        };
         let by_action = ByAction;
         let policies: [&dyn Authorizer; 2] = [&receive_only, &by_action];
         let facts = transport_only();
