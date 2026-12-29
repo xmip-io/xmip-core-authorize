@@ -44,10 +44,10 @@ anyone, a Party, or a recorded value under one mechanism or any — matched
 one way and said one way in a denial: `anyone`, `Party <id>`, `'<value>'`,
 `<mechanism>='<value>'`. `acl`, `artifact` and `contract` name it as it is;
 `role` extends it with a claim and an organizational unit (`Assignee`). A
-policy that reads evidence reads it through `context`'s
-`IdentityFacts::held` and `AuthenticatedIdentity::evidence_values`: one
-entry per value, never split, so `rbac` and `role` read a list of roles or
-groups as several entries of one name. `claim` judges the message identity
+policy that reads evidence reads it through `authorize::record::evidence`,
+or an engine the record written there: one entry per value, never split and
+none left out, so `abac`, `policy`, `rbac`, `role`, `cedar` and `opa` all
+read every one of a caller's groups. `claim` judges the message identity
 only, as its layer says (ADR-0050 section 5); the transport-layer policies
 that read evidence read both layers. The gate asks a message-layer policy
 where there is a message identity or the attempt names a Contract, so
